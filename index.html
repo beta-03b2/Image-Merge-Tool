@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>画像結合ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+    }
+
+    .upload-section {
+        margin-bottom: 30px;
+    }
+
+    .file-input-wrapper {
+        position: relative;
+        display: inline-block;
+        width: 100%;
+    }
+
+    .file-input-label {
+        display: block;
+        padding: 40px;
+        background: #f8f9fa;
+        border: 3px dashed #667eea;
+        border-radius: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .file-input-label:hover {
+        background: #e9ecef;
+        border-color: #764ba2;
+    }
+
+    #fileInput {
+        display: none;
+    }
+
+    .controls {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+    }
+
+    .control-group {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #555;
+    }
+
+    select, button {
+        width: 100%;
+        padding: 12px 20px;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        font-size: 16px;
+        transition: all 0.3s;
+    }
+
+    select:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .preview-section {
+        margin-top: 30px;
+    }
+
+    .preview-container {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 20px;
+        min-height: 200px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .preview-container.horizontal {
+        flex-direction: row;
+    }
+
+    .preview-container.vertical {
+        flex-direction: column;
+    }
+
+    .image-item {
+        position: relative;
+        cursor: move;
+        transition: all 0.3s;
+        border: 3px solid transparent;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .image-item:hover {
+        border-color: #667eea;
+        transform: scale(1.02);
+    }
+
+    .image-item.dragging {
+        opacity: 0.5;
+    }
+
+    .image-item img {
+        max-width: 250px;
+        max-height: 250px;
+        display: block;
+        border-radius: 8px;
+    }
+
+    .preview-container.vertical .image-item img {
+        max-width: 100%;
+    }
+
+    .remove-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #ff4757;
+        color: white;
+        border: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+    }
+
+    .remove-btn:hover {
+        background: #ff3838;
+        transform: scale(1.1);
+    }
+
+    .canvas-container {
+        margin-top: 30px;
+        text-align: center;
+    }
+
+    #resultCanvas {
+        max-width: 100%;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        display: none;
+    }
+
+    .info-text {
+        text-align: center;
+        color: #666;
+        margin-top: 20px;
+        font-style: italic;
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ 画像結合ツール</h1>
+
+```
+    <div class="upload-section">
+        <div class="file-input-wrapper">
+            <label for="fileInput" class="file-input-label">
+                <div style="font-size: 48px; margin-bottom: 10px;">📁</div>
+                <div style="font-size: 18px; font-weight: 600; margin-bottom: 5px;">
+                    クリックして画像を選択
+                </div>
+                <div style="color: #999;">複数の画像を選択できます</div>
+            </label>
+            <input type="file" id="fileInput" accept="image/*" multiple>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="orientation">配置方向:</label>
+            <select id="orientation">
+                <option value="horizontal">横に並べる</option>
+                <option value="vertical">縦に並べる</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <button id="mergeBtn" disabled>画像を結合してダウンロード</button>
+        </div>
+    </div>
+
+    <div class="preview-section">
+        <h2 style="margin-bottom: 15px;">プレビュー</h2>
+        <div id="previewContainer" class="preview-container horizontal"></div>
+        <p class="info-text">画像をドラッグして順番を変更できます</p>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="resultCanvas"></canvas>
+    </div>
+</div>
+
+<script>
+    let images = [];
+    let draggedElement = null;
+
+    const fileInput = document.getElementById('fileInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const orientationSelect = document.getElementById('orientation');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const resultCanvas = document.getElementById('resultCanvas');
+
+    fileInput.addEventListener('change', handleFileSelect);
+    orientationSelect.addEventListener('change', updateOrientation);
+    mergeBtn.addEventListener('click', mergeImages);
+
+    function handleFileSelect(e) {
+        const files = Array.from(e.target.files);
+        
+        files.forEach(file => {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        images.push({
+                            src: event.target.result,
+                            img: img
+                        });
+                        renderPreview();
+                        updateMergeButton();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    function renderPreview() {
+        previewContainer.innerHTML = '';
+        
+        images.forEach((imageData, index) => {
+            const div = document.createElement('div');
+            div.className = 'image-item';
+            div.draggable = true;
+            div.dataset.index = index;
+
+            const img = document.createElement('img');
+            img.src = imageData.src;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-btn';
+            removeBtn.innerHTML = '×';
+            removeBtn.onclick = (e) => {
+                e.stopPropagation();
+                removeImage(index);
+            };
+
+            div.appendChild(img);
+            div.appendChild(removeBtn);
+            previewContainer.appendChild(div);
+
+            div.addEventListener('dragstart', handleDragStart);
+            div.addEventListener('dragover', handleDragOver);
+            div.addEventListener('drop', handleDrop);
+            div.addEventListener('dragend', handleDragEnd);
+        });
+    }
+
+    function handleDragStart(e) {
+        draggedElement = e.target.closest('.image-item');
+        draggedElement.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        
+        const target = e.target.closest('.image-item');
+        if (target && target !== draggedElement) {
+            const rect = target.getBoundingClientRect();
+            const orientation = orientationSelect.value;
+            
+            if (orientation === 'horizontal') {
+                const midPoint = rect.left + rect.width / 2;
+                if (e.clientX < midPoint) {
+                    target.parentNode.insertBefore(draggedElement, target);
+                } else {
+                    target.parentNode.insertBefore(draggedElement, target.nextSibling);
+                }
+            } else {
+                const midPoint = rect.top + rect.height / 2;
+                if (e.clientY < midPoint) {
+                    target.parentNode.insertBefore(draggedElement, target);
+                } else {
+                    target.parentNode.insertBefore(draggedElement, target.nextSibling);
+                }
+            }
+        }
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        updateImageOrder();
+    }
+
+    function handleDragEnd(e) {
+        draggedElement.classList.remove('dragging');
+        draggedElement = null;
+    }
+
+    function updateImageOrder() {
+        const items = Array.from(previewContainer.querySelectorAll('.image-item'));
+        const newImages = items.map(item => images[parseInt(item.dataset.index)]);
+        images = newImages;
+        renderPreview();
+    }
+
+    function removeImage(index) {
+        images.splice(index, 1);
+        renderPreview();
+        updateMergeButton();
+    }
+
+    function updateOrientation() {
+        const orientation = orientationSelect.value;
+        previewContainer.className = `preview-container ${orientation}`;
+    }
+
+    function updateMergeButton() {
+        mergeBtn.disabled = images.length === 0;
+    }
+
+    function mergeImages() {
+        const orientation = orientationSelect.value;
+        const ctx = resultCanvas.getContext('2d');
+
+        if (orientation === 'horizontal') {
+            const totalWidth = images.reduce((sum, img) => sum + img.img.width, 0);
+            const maxHeight = Math.max(...images.map(img => img.img.height));
+            
+            resultCanvas.width = totalWidth;
+            resultCanvas.height = maxHeight;
+
+            let x = 0;
+            images.forEach(imageData => {
+                ctx.drawImage(imageData.img, x, 0);
+                x += imageData.img.width;
+            });
+        } else {
+            const maxWidth = Math.max(...images.map(img => img.img.width));
+            const totalHeight = images.reduce((sum, img) => sum + img.img.height, 0);
+            
+            resultCanvas.width = maxWidth;
+            resultCanvas.height = totalHeight;
+
+            let y = 0;
+            images.forEach(imageData => {
+                ctx.drawImage(imageData.img, 0, y);
+                y += imageData.img.height;
+            });
+        }
+
+        resultCanvas.style.display = 'block';
+
+        resultCanvas.toBlob((blob) => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `merged_image_${Date.now()}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    }
+</script>
+```
+
+</body>
+</html>
